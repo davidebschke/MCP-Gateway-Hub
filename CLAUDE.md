@@ -1,0 +1,19 @@
+# MCP-Gateway-Hub
+
+Lokaler MCP-Gateway-Hub in Python: gruppiert MCP-Server in Kategorien, mit Berechtigungen pro Tool, An/Aus-Schaltern, Live-Health-Status und Audit-Logging über ein Web-Dashboard.
+
+Stand: Work in Progress, noch kein Code. Stack-Details (Framework, Paketmanager, Tests) sind noch offen und werden hier ergänzt, sobald sie entschieden sind.
+
+## Arbeitsweise (OpenSpec)
+
+- Neue Features und Verhaltensänderungen beginnen mit einem Vorschlag: `/openspec-propose`.
+- Umsetzen erst nach Freigabe: `/openspec-apply-change`, danach `/openspec-archive-change`.
+- `openspec/specs/` beschreibt den Ist-Stand, `openspec/changes/` die geplanten Änderungen.
+- Kleine Korrekturen (Tippfehler, offensichtliche Bugs) brauchen keinen Vorschlag.
+
+## Konventionen
+
+- Vor jedem Commit den Skill `commit` laden und befolgen (kurz, Conventional Commits).
+- Der Hook `.githooks/commit-msg` prüft das Format. Nach jedem Klonen einmal aktivieren: `git config core.hooksPath .githooks`. Nicht mit `--no-verify` umgehen.
+- OpenSpec-Artefakte auf Deutsch; Strukturüberschriften und SHALL/MUST bleiben Englisch.
+- Keine Secrets oder Zugangsdaten von MCP-Servern committen.

@@ -1,0 +1,30 @@
+#!/bin/sh
+# Prüft Commit-Nachrichten gegen Conventional Commits 1.0.0.
+# Regeln: .claude/skills/commit/SKILL.md
+# Aktivieren (einmal pro Klon): git config core.hooksPath .githooks
+
+fail() {
+  echo "commit-msg: $1" >&2
+  echo "  Kopfzeile: $header" >&2
+  echo "  Erwartet:  <typ>[(bereich)][!]: <beschreibung>, z. B. feat(registry): add server categories" >&2
+  exit 1
+}
+
+# Kommentarzeilen und den Diff von "git commit -v" ignorieren
+message=$(sed -e '/^# -* >8 -*$/,$d' -e '/^#/d' "$1" | tr -d '\r')
+header=$(printf '%s\n' "$message" | sed -n '1p')
+second=$(printf '%s\n' "$message" | sed -n '2p')
+
+# Von Git selbst erzeugte Nachrichten durchlassen
+case "$header" in
+  "Merge "*|'Revert "'*|'Reapply "'*|"fixup! "*|"squash! "*|"amend! "*) exit 0 ;;
+esac
+
+types='feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert'
+
+printf '%s\n' "$header" | grep -Eiq "^($types)(\([^()]+\))?!?: [^ ].*$" \
+  || fail "Format oder Typ ungültig. Erlaubte Typen: $types"
+
+[ "${#header}" -le 72 ] || fail "Kopfzeile hat ${#header} Zeichen, erlaubt sind 72."
+
+[ -z "$second" ] || fail "Zwischen Kopfzeile und Textkörper fehlt die Leerzeile."

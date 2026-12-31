@@ -2,7 +2,7 @@
 
 ## 1. Projektgerüst
 
-- [ ] 1.1 Paket `src/mcp_gateway_hub` anlegen, `pyproject.toml` auf installierbares Paket umstellen, Abhängigkeiten mit `uv add` ergänzen; `uv sync` und ein Import des Pakets laufen fehlerfrei
+- [x] 1.1 Paket `src/mcp_gateway_hub` anlegen, `pyproject.toml` auf installierbares Paket umstellen, Abhängigkeiten mit `uv add` ergänzen; `uv sync` und ein Import des Pakets laufen fehlerfrei
 - [ ] 1.2 Ersten Test unter `tests/` anlegen und den Exit-Code-5-Sonderfall aus CI, `CLAUDE.md` und `README.md` entfernen; `uv run pytest` endet mit Exit-Code 0
 
 ## 2. Speicherung

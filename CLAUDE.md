@@ -43,7 +43,7 @@ Paketmanager ist `uv` (Abhängigkeiten mit `uv add`, Konfiguration in `pyproject
 - Vor jedem Commit den Skill `commit` laden und befolgen (kurz, Conventional Commits).
 - Vor jedem Pull Request den Skill `pull-request` laden und befolgen (Conventional Pull Requests).
 - Vor dem Schreiben oder Reviewen von Python-Code die Skills `python-methods` und `python-variables` laden und befolgen (PEP 8).
-- Vor jedem Commit müssen `uv run ruff format --check .`, `uv run ruff check .`, `uv run pyright` und `uv run pytest` fehlerfrei laufen. Solange es keine Tests gibt, ist Exit-Code 5 von pytest in Ordnung.
+- Vor jedem Commit müssen `uv run ruff format --check .`, `uv run ruff check .`, `uv run pyright` und `uv run pytest` fehlerfrei laufen.
 - Vor jedem Commit mit Python-Dateien prüft der Subagent `python-convention-reviewer`, ob diese Regeln eingehalten sind. Damit ist der Subagent ausdrücklich angefordert.
 - Vor dem Schreiben oder Reviewen von Dokumentation (`README.md`, `docs/`) den Skill `documentation` laden und befolgen (GitHub-Docs-Konventionen).
 - Vor jedem Pull Request prüft der Subagent `documentation-reviewer` die Dokumentation. Damit ist der Subagent ausdrücklich angefordert.

@@ -2,7 +2,19 @@
 
 Lokaler MCP-Gateway-Hub in Python: gruppiert MCP-Server in Kategorien, mit Berechtigungen pro Tool, An/Aus-Schaltern, Live-Health-Status und Audit-Logging über ein Web-Dashboard.
 
-Stand: Work in Progress, noch kein Code. Stack-Details (Framework, Paketmanager, Tests) sind noch offen und werden hier ergänzt, sobald sie entschieden sind.
+Stand: Work in Progress, noch kein Code. Das Web-Framework ist noch offen und wird hier ergänzt, sobald es entschieden ist.
+
+## Werkzeuge
+
+Paketmanager ist `uv` (Abhängigkeiten mit `uv add`, Konfiguration in `pyproject.toml`). CI: `.github/workflows/ci.yml`.
+
+| Zweck | Befehl |
+|---|---|
+| Einrichten | `uv sync` |
+| Formatieren | `uv run ruff format .` |
+| Linten | `uv run ruff check .` |
+| Typprüfung | `uv run pyright` |
+| Tests | `uv run pytest` |
 
 ## Arbeitsweise (OpenSpec)
 
@@ -17,9 +29,11 @@ Stand: Work in Progress, noch kein Code. Stack-Details (Framework, Paketmanager,
 - Vor jedem Commit den Skill `commit` laden und befolgen (kurz, Conventional Commits).
 - Vor jedem Pull Request den Skill `pull-request` laden und befolgen (Conventional Pull Requests).
 - Vor dem Schreiben oder Reviewen von Python-Code die Skills `python-methods` und `python-variables` laden und befolgen (PEP 8).
+- Vor jedem Commit müssen `uv run ruff format --check .`, `uv run ruff check .`, `uv run pyright` und `uv run pytest` fehlerfrei laufen. Solange es keine Tests gibt, ist Exit-Code 5 von pytest in Ordnung.
 - Vor jedem Commit mit Python-Dateien prüft der Subagent `python-convention-reviewer`, ob diese Regeln eingehalten sind. Damit ist der Subagent ausdrücklich angefordert.
 - Vor dem Schreiben oder Reviewen von Dokumentation (`README.md`, `docs/`) den Skill `documentation` laden und befolgen (GitHub-Docs-Konventionen).
 - Vor jedem Pull Request prüft der Subagent `documentation-reviewer` die Dokumentation. Damit ist der Subagent ausdrücklich angefordert.
+- Vor jedem Pull Request `/code-review` (Bugs) und `/security-review` (Berechtigungen, Zugangsdaten) ausführen und Befunde beheben oder dem Benutzer nennen.
 - Der Hook `.githooks/commit-msg` prüft das Format. Nach jedem Klonen einmal aktivieren: `git config core.hooksPath .githooks`. Nicht mit `--no-verify` umgehen.
 - OpenSpec-Artefakte auf Deutsch; Strukturüberschriften und SHALL/MUST bleiben Englisch.
 - Keine Secrets oder Zugangsdaten von MCP-Servern committen.

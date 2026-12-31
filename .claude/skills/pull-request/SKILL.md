@@ -12,14 +12,15 @@ description: Verbindliche Regeln für jeden Pull Request in diesem Repo (Convent
 3. Mit `gh pr list --head <branch>` prüfen, ob es schon einen PR gibt. Dann diesen mit `gh pr edit` aktualisieren statt einen zweiten anzulegen.
 4. Enthält der Branch mehrere unabhängige Themen, eine Aufteilung vorschlagen.
 5. Verfügbare Prüfungen (Tests, Linter) ausführen und den eigenen Diff auf Fehler und Secrets durchsehen.
-6. Titel und Beschreibung nach den Regeln unten schreiben, die Beschreibung in eine temporäre Datei außerhalb des Repos.
-7. Pushen und PR anlegen:
+6. Vor `gh pr create` und `gh pr edit` den Subagent `documentation-reviewer` ausführen und auf das Ergebnis warten. Nur bei `BESTANDEN` weitermachen. Sonst die Befunde nennen, beheben, committen (Skill `commit`) und erneut prüfen. Trotz Befunden nur weitermachen, wenn der Benutzer das ausdrücklich verlangt.
+7. Titel und Beschreibung nach den Regeln unten schreiben, die Beschreibung in eine temporäre Datei außerhalb des Repos.
+8. Pushen und PR anlegen:
    ```
    git push -u origin HEAD
    gh pr create --base main --title "<Titel>" --body-file <Datei>
    ```
    Ist der PR noch nicht bereit für das Review, zusätzlich `--draft`.
-8. Die URL des PRs nennen.
+9. Die URL des PRs nennen.
 
 Nur einen PR anlegen, wenn der Benutzer darum bittet. Nicht mergen.
 

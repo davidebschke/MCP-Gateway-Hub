@@ -6,7 +6,13 @@ A local MCP gateway hub in Python that groups MCP servers into categories, with 
 
 ## Running the checks
 
-Run the same checks locally that run in continuous integration. You need [uv](https://docs.astral.sh/uv/).
+Run the same checks locally that run in continuous integration. You need uv. For more information, see [uv](https://docs.astral.sh/uv/) in the Astral documentation.
+
+1. Enable the commit message hook once for each clone.
+
+   ```shell
+   git config core.hooksPath .githooks
+   ```
 
 1. Install the dependencies.
 

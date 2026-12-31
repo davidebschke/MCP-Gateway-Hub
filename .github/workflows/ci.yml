@@ -18,6 +18,4 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run ruff check .
       - run: uv run pyright
-      # Exit code 5 means "no tests collected". Remove the fallback
-      # as soon as the first test exists.
-      - run: uv run pytest || [ $? -eq 5 ]
+      - run: uv run pytest

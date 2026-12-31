@@ -6,7 +6,9 @@ MCP-Gateway-Hub is a local gateway that puts your Model Context Protocol (MCP) s
 
 MCP clients connect to the hub instead of connecting to each server. The hub forwards tool calls to the servers and gives you a web dashboard to manage them.
 
-The hub runs on your own computer for one person. It ships without any servers: you add, change, and remove your own local servers, which use standard input and output (stdio), and remote servers, which use Hypertext Transfer Protocol (HTTP).
+Use the hub if you use several MCP servers and don't want to set up and control each one in every client. It also lets you limit which tools a client can use, and see how often the tools are called.
+
+The hub runs on your own computer for one person. It ships without any servers: you add, change, and remove your own local servers, which use standard input and output (stdio), and remote servers, which use Hypertext Transfer Protocol (HTTP). You can also turn off a whole server without removing it. The hub then no longer offers its tools.
 
 ## About categories and endpoints
 
@@ -36,7 +38,11 @@ Line charts show the number of calls over time. You can filter them by server, t
 
 ## About security
 
-A local server is a program that the hub starts on your computer. Anyone who can manage the hub can therefore run programs. To limit this risk, the hub listens only on your computer, checks where requests come from, and requires a token for management. The hub stores the values of environment variables and HTTP headers in the credential store of your operating system. It stores Uniform Resource Locators (URLs) and start arguments as plain text, so do not put credentials in them. Until the second stage, any program on your computer can call the tools through the hub.
+A local server is a program that the hub starts on your computer. Anyone who can manage the hub can therefore run programs. To limit this risk, the hub listens only on your computer, checks where requests come from, and requires a token for management.
+
+The hub stores the values of environment variables and HTTP headers in the credential store of your operating system. It stores Uniform Resource Locators (URLs) and start arguments as plain text, so do not put credentials in them.
+
+Until the second stage, any program on your computer can call the tools through the hub.
 
 ## About the dashboard design
 

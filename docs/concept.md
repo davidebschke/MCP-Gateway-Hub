@@ -40,7 +40,7 @@ Line charts show the number of calls over time. You can filter them by server, t
 
 A local server is a program that the hub starts on your computer. Anyone who can manage the hub can therefore run programs. To limit this risk, the hub listens only on your computer, checks where requests come from, and requires a token for management.
 
-The hub treats every URL, start argument, environment variable value, and HTTP header value as secret. It stores them encrypted and keeps the key in the credential store of your operating system. It also keeps them out of its logs. Its responses hide them, except for the scheme, host, and port of a URL. To edit a server, you can request its full URL and start arguments with the management token.
+The hub treats every Uniform Resource Locator (URL), start argument, environment variable value, and HTTP header value as secret. It stores them encrypted and keeps the key in the credential store of your operating system. It also keeps them out of its logs. The responses of the management interface hide them, except for the scheme, host, and port of a URL. To edit a server, you can request its full URL and start arguments with the management token.
 
 Other programs that run under your account can still read the start arguments of a running server, so prefer environment variables for credentials. For remote servers, prefer HTTP headers over keys in the URL, because the remote server can log the URL.
 

@@ -20,7 +20,7 @@ Run the same checks locally that run in continuous integration. You need uv. For
    uv sync
    ```
 
-1. Run the formatter check, linter, type checker, and tests.
+1. Run the formatter check, linter, type checker, and tests. The project has no tests yet, so `pytest` exits with code 5.
 
    ```shell
    uv run ruff format --check .
@@ -28,5 +28,3 @@ Run the same checks locally that run in continuous integration. You need uv. For
    uv run pyright
    uv run pytest
    ```
-
-The project has no tests yet, so `pytest` exits with code 5.

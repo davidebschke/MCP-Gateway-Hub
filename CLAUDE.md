@@ -13,6 +13,7 @@ Stand: Work in Progress, noch kein Code. Stack-Details (Framework, Paketmanager,
 
 ## Konventionen
 
+- Vor jedem neuen Branch den Skill `branch` laden und befolgen (Conventional Branch, z. B. `feat/`, `fix/`).
 - Vor jedem Commit den Skill `commit` laden und befolgen (kurz, Conventional Commits).
 - Der Hook `.githooks/commit-msg` prüft das Format. Nach jedem Klonen einmal aktivieren: `git config core.hooksPath .githooks`. Nicht mit `--no-verify` umgehen.
 - OpenSpec-Artefakte auf Deutsch; Strukturüberschriften und SHALL/MUST bleiben Englisch.

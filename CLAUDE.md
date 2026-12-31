@@ -2,7 +2,20 @@
 
 Lokaler MCP-Gateway-Hub in Python: gruppiert MCP-Server in Kategorien, mit Berechtigungen pro Tool, An/Aus-Schaltern, Live-Health-Status und Audit-Logging über ein Web-Dashboard.
 
-Stand: Work in Progress, noch kein Code. Das Web-Framework ist noch offen und wird hier ergänzt, sobald es entschieden ist.
+Stand: Work in Progress, noch kein Code. Idee, Rechtemodell, Stufenplan und Designstil stehen in `docs/concept.md`.
+
+## Techstack
+
+| Bereich | Wahl |
+|---|---|
+| MCP | FastMCP 4.2 |
+| Backend | Python, FastAPI, Uvicorn |
+| Oberfläche | React mit TypeScript, gebaut mit Vite |
+| Diagramme | Recharts |
+| Speicherung | SQLite mit SQLAlchemy |
+| Zugangsdaten | verschlüsselt (cryptography), Schlüssel in keyring |
+
+Das Frontend entsteht erst mit dem Dashboard (Stufe 3); seine Befehle werden dann unter „Werkzeuge“ ergänzt.
 
 ## Werkzeuge
 

@@ -7,7 +7,7 @@ Niemand außer dem Besitzer des Rechners kann über den Hub Server verwalten und
 ## ADDED Requirements
 
 ### Requirement: Nur lokal erreichbar
-Das System MUST standardmäßig ausschließlich auf der Loopback-Adresse lauschen.
+Das System MUST ausschließlich auf der Loopback-Adresse lauschen.
 
 #### Scenario: Zugriff aus dem Netzwerk
 - **WHEN** ein anderer Rechner den Hub ansprechen will

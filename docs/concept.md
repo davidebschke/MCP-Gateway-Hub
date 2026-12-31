@@ -6,7 +6,7 @@ MCP-Gateway-Hub is a local gateway that puts your Model Context Protocol (MCP) s
 
 MCP clients connect to the hub instead of connecting to each server. The hub forwards tool calls to the servers and gives you a web dashboard to manage them.
 
-The hub runs on your own computer for one person. It ships without any servers: you add, change, and remove your own local (stdio) and remote (HTTP) servers.
+The hub runs on your own computer for one person. It ships without any servers: you add, change, and remove your own local servers, which use standard input and output (stdio), and remote servers, which use Hypertext Transfer Protocol (HTTP).
 
 ## About categories and endpoints
 
@@ -77,4 +77,4 @@ Resources and prompts of MCP servers, OAuth sign-in to remote servers, and use b
 
 ## Next steps
 
-The plan for the first stage is in the [`add-gateway-core` change](../openspec/changes/add-gateway-core/proposal.md), written in German.
+The first stage is the gateway core. Its plan is in the `openspec` directory, written in German.

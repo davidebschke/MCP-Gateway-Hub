@@ -47,6 +47,7 @@ Bindung an `127.0.0.1`, Prüfung von `Host` und `Origin` auch für `/api`, Admin
 
 - [Die MCP-Endpunkte sind bis Stufe 2 ohne Anmeldung] → jedes lokale Programm kann Tools aufrufen; nur Loopback, Stufe 2 folgt direkt.
 - [stdio-Server sind beliebige Programme mit den Rechten des Benutzers] → nur mit Admin-Token anlegbar; der Hub isoliert sie nicht.
+- [Zugangsdaten in URL-Query oder Startargumenten lassen sich nicht zuverlässig erkennen] → sie stehen im Klartext in Datenbank und API-Antworten; die Anleitung verweist auf Umgebungsvariablen und Header.
 - [Präfix macht Tool-Namen lang, manche Clients begrenzen die Länge] → Servernamen auf 32 Zeichen begrenzen.
 - [Die Windows-Anmeldeinformationen begrenzen die Größe eines Werts] → zu große Werte mit klarer Meldung ablehnen.
 - [CI läuft unter Linux ohne Schlüsselspeicher] → Tests nutzen einen Speicher im Arbeitsspeicher.

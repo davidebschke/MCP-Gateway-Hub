@@ -10,8 +10,9 @@ description: Verbindliche Regeln für jeden Git-Commit in diesem Repo (kurz, Con
 1. `git status` und `git diff` (bzw. `git diff --staged`) ansehen.
 2. Nur Dateien stagen, die zur Änderung gehören. Keine Secrets (`.env`, Tokens, Zugangsdaten).
 3. Betrifft der Diff mehrere unabhängige Themen, in mehrere Commits aufteilen.
-4. Sind `.py`- oder `.pyi`-Dateien gestagt: vor jedem Commit den Subagent `python-convention-reviewer` ausführen und auf das Ergebnis warten. Nur bei `BESTANDEN` committen. Sonst die Verstöße nennen, beheben, neu stagen und erneut prüfen. Trotz Verstößen nur committen, wenn der Benutzer das ausdrücklich verlangt.
-5. Nachricht nach den Regeln unten schreiben und committen.
+4. Die Prüfungen ausführen, die `CLAUDE.md` vor jedem Commit verlangt (`ruff format --check`, `ruff check`, `pyright`, `pytest`). Nur committen, wenn sie fehlerfrei laufen.
+5. Sind `.py`- oder `.pyi`-Dateien gestagt: vor jedem Commit den Subagent `python-convention-reviewer` ausführen und auf das Ergebnis warten. Nur bei `BESTANDEN` committen. Sonst die Verstöße nennen, beheben, neu stagen und erneut prüfen. Trotz Verstößen nur committen, wenn der Benutzer das ausdrücklich verlangt.
+6. Nachricht nach den Regeln unten schreiben und committen.
 
 Nur committen, wenn der Benutzer darum bittet. Pushen ist nicht Teil dieses Skills.
 

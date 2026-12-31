@@ -72,3 +72,5 @@ def find_tool(name):
 ## Abweichungen
 
 Abweichen ist erlaubt, wenn die Regel den Code schlechter lesbar macht, der umgebende Code anders aussieht oder eine Schnittstelle sonst brechen würde. Einheitlichkeit innerhalb eines Moduls geht vor.
+
+Tests unter `tests/` brauchen keine Docstrings und keinen Kommentar nach der `def`-Zeile: Der Testname beschreibt den Zweck.

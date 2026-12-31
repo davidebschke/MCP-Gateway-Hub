@@ -11,7 +11,7 @@ description: Verbindliche Regeln für jeden Pull Request in diesem Repo (Convent
 2. Gibt es nicht committete Änderungen, nachfragen, ob sie dazugehören. Ist der Branch `main`, zuerst einen Branch anlegen (Skill `branch`).
 3. Mit `gh pr list --head <branch>` prüfen, ob es schon einen PR gibt. Dann diesen mit `gh pr edit` aktualisieren statt einen zweiten anzulegen.
 4. Enthält der Branch mehrere unabhängige Themen, eine Aufteilung vorschlagen.
-5. Verfügbare Prüfungen (Tests, Linter) ausführen und den eigenen Diff auf Fehler und Secrets durchsehen.
+5. Die Prüfungen aus `CLAUDE.md` ausführen (`ruff format --check`, `ruff check`, `pyright`, `pytest`) und den eigenen Diff auf Fehler und Secrets durchsehen. Vor `gh pr create` außerdem `/code-review` und `/security-review` ausführen und Befunde beheben oder dem Benutzer nennen.
 6. Vor `gh pr create` und `gh pr edit` den Subagent `documentation-reviewer` ausführen und auf das Ergebnis warten. Nur bei `BESTANDEN` weitermachen. Sonst die Befunde nennen, beheben, committen (Skill `commit`) und erneut prüfen. Trotz Befunden nur weitermachen, wenn der Benutzer das ausdrücklich verlangt.
 7. Titel und Beschreibung nach den Regeln unten schreiben, die Beschreibung in eine temporäre Datei außerhalb des Repos.
 8. Pushen und PR anlegen:

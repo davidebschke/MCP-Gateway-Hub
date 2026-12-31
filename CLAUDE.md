@@ -38,6 +38,7 @@ Paketmanager ist `uv` (Abhängigkeiten mit `uv add`, Konfiguration in `pyproject
 
 ## Konventionen
 
+- Vor jedem neuen oder geänderten GitHub-Issue den Skill `issue` laden und befolgen (Titel nach Conventional Commits, Epics mit Sub-Issues).
 - Vor jedem neuen Branch den Skill `branch` laden und befolgen (Conventional Branch, z. B. `feat/`, `fix/`).
 - Vor jedem Commit den Skill `commit` laden und befolgen (kurz, Conventional Commits).
 - Vor jedem Pull Request den Skill `pull-request` laden und befolgen (Conventional Pull Requests).

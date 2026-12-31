@@ -36,7 +36,7 @@ Line charts show the number of calls over time. You can filter them by server, t
 
 ## About security
 
-A local server is a program that the hub starts on your computer. Anyone who can manage the hub can therefore run programs. To limit this risk, the hub listens only on your computer, checks where requests come from, and requires a token for management. Credentials of your servers are stored in the credential store of your operating system.
+A local server is a program that the hub starts on your computer. Anyone who can manage the hub can therefore run programs. To limit this risk, the hub listens only on your computer, checks where requests come from, and requires a token for management. The hub stores the values of environment variables and HTTP headers in the credential store of your operating system. It stores URLs and start arguments as plain text, so do not put credentials in them.
 
 ## About the dashboard design
 

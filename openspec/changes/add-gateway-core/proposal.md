@@ -11,7 +11,7 @@ Wer mehrere MCP-Server nutzt, muss sie heute in jedem Client einzeln eintragen u
 - Der Hub bietet die Tools aller aktiven Server unter `/mcp` an und die einer Kategorie unter `/mcp/<kategorie>`.
 - Der Hub meldet pro Server einen Status.
 - Die Verwaltungs-API ist durch ein Admin-Token geschützt, der Hub lauscht nur auf `localhost`.
-- Zugangsdaten der Server liegen im Schlüsselspeicher des Betriebssystems.
+- URL, Startargumente, Variablen und Header werden verschlüsselt gespeichert und in Antworten maskiert; der Schlüssel liegt im Schlüsselspeicher des Betriebssystems.
 
 Nicht enthalten (spätere Changes): Client-Identitäten, Rechte pro Tool, Sperre neuer Tools, Audit-Log, Dashboard, Statistik, MCP-Resources und -Prompts, OAuth zu entfernten Servern, Teambetrieb.
 
@@ -32,5 +32,5 @@ Keine. Es gibt noch keine Specs.
 ## Impact
 
 - Neues Python-Paket `mcp_gateway_hub` unter `src/`, neue Tests unter `tests/`.
-- Neue Abhängigkeiten: `fastmcp` 4.2, `fastapi`, `uvicorn`, `sqlalchemy`, `keyring`.
+- Neue Abhängigkeiten: `fastmcp` 4.2, `fastapi`, `uvicorn`, `sqlalchemy`, `keyring`, `cryptography`.
 - `pyproject.toml` wird zu einem installierbaren Paket, der pytest-Sonderfall für Exit-Code 5 in der CI entfällt.

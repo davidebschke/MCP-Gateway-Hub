@@ -8,20 +8,20 @@
 ## 2. Speicherung
 
 - [ ] 2.1 Datenmodell für Server und Kategorien mit Namensregeln (höchstens 32 Zeichen) und fester Kategorie `general`; Tests decken ungültige, zu lange und doppelte Namen, das Löschen belegter Kategorien und den Schutz von `general` ab
-- [ ] 2.2 Zugangsdaten über `keyring` speichern und löschen; Test belegt, dass kein Wert in der Datenbankdatei steht und bei fehlendem Schlüsselspeicher nichts gespeichert wird
+- [ ] 2.2 Konfiguration mit Schlüssel aus `keyring` ver- und entschlüsseln; Tests belegen, dass kein Token in der Datenbankdatei steht, ohne Schlüsselspeicher nichts gespeichert wird und ein verlorener Schlüssel zu `error` führt
 
 ## 3. Schutz und Verwaltungs-API
 
 - [ ] 3.1 Admin-Token erzeugen, verwahren und per Befehl anzeigen; Test belegt HTTP 401 ohne gültiges Token
 - [ ] 3.2 Bindung an Loopback und Prüfung von `Host` und `Origin`; Tests belegen HTTP 403 für fremde Herkunft auf `/api` und `/mcp`
-- [ ] 3.3 REST-API für Server und Kategorien; Tests decken Anlegen, Ändern, Abschalten, Löschen und Neustart ab, Antworten enthalten keine Werte aus Variablen und Headern, URLs mit Passwort werden abgelehnt
+- [ ] 3.3 REST-API für Server und Kategorien; Tests decken Anlegen, Ändern, Abschalten, Löschen und Neustart ab, Antworten sind maskiert und nur der eigene Aufruf liefert URL und Argumente
 
 ## 4. Gateway
 
 - [ ] 4.1 Registry-Provider und `/mcp` mit HTTP-Servern; Tests belegen Präfixe, Weiterleitung von Ergebnis und Fehler sowie Änderungen ohne Neustart
 - [ ] 4.2 stdio-Server als dauerhafte Prozesse mit Start und Stopp; Test belegt, dass zwei Aufrufe denselben Prozess nutzen und Abschalten ihn beendet
 - [ ] 4.3 Endpunkte `/mcp/<kategorie>`; Tests decken Filtern, Ablehnen fremder Aufrufe und HTTP 404 ab
-- [ ] 4.4 Statusprüfung im Hintergrund; Tests belegen `starting`, `online`, `error`, `off`, Erholung und dass ein hängender Server die Tool-Liste nicht blockiert und Query und Startargumente nicht in Logs erscheinen
+- [ ] 4.4 Statusprüfung im Hintergrund; Tests belegen `starting`, `online`, `error`, `off`, Erholung und dass ein hängender Server die Tool-Liste nicht blockiert und ein Testgeheimnis weder in Logs, Status noch Client-Fehlern erscheint, auch nicht über die Fehlerausgabe eines Prozesses
 
 ## 5. Abschluss
 

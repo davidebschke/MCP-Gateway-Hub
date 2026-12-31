@@ -40,7 +40,7 @@ Line charts show the number of calls over time. You can filter them by server, t
 
 A local server is a program that the hub starts on your computer. Anyone who can manage the hub can therefore run programs. To limit this risk, the hub listens only on your computer, checks where requests come from, and requires a token for management.
 
-The hub stores the values of environment variables and HTTP headers in the credential store of your operating system. It stores Uniform Resource Locators (URLs) and start arguments as plain text, so do not put credentials in them.
+The hub treats every URL, start argument, environment variable, and HTTP header as secret. It stores them encrypted, keeps the key in the credential store of your operating system, and masks them in its responses, and keeps them out of its logs. Other programs that run under your account can still read the start arguments of a running server, so prefer environment variables for credentials.
 
 Until the second stage, any program on your computer can call the tools through the hub.
 
@@ -63,7 +63,7 @@ Active server cards have an accent border.
 |:--|:--|
 | Backend | Python, FastAPI, Uvicorn |
 | Charts | Recharts |
-| Credentials | keyring |
+| Credentials | cryptography and keyring |
 | Frontend | React with TypeScript, built with Vite |
 | MCP | FastMCP 4.2 |
 | Storage | SQLite with SQLAlchemy |

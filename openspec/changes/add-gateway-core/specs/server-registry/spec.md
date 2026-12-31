@@ -66,30 +66,48 @@ Das System SHALL es ermöglichen, einen Server abzuschalten, ohne ihn zu lösche
 - **WHEN** ein Server abgeschaltet wird
 - **THEN** werden seine Tools nicht mehr angeboten und ein lokaler Serverprozess wird beendet
 
-### Requirement: Zugangsdaten verwahren
-Werte von Umgebungsvariablen und HTTP-Headern eines Servers MUST im Schlüsselspeicher des Betriebssystems liegen. Sie MUST NOT in der Datenbank, in API-Antworten oder in Logs erscheinen.
+### Requirement: Konfiguration verschlüsselt speichern
+URL, Startargumente sowie Werte von Umgebungsvariablen und HTTP-Headern MUST ausnahmslos als geheim gelten und nur verschlüsselt gespeichert werden. Der Schlüssel MUST im Schlüsselspeicher des Betriebssystems liegen.
 
-#### Scenario: Server mit API-Schlüssel anzeigen
-- **WHEN** ein Server mit einem API-Schlüssel abgerufen wird
-- **THEN** enthält die Antwort den Namen der Variable, aber nicht ihren Wert
+#### Scenario: Token an beliebiger Stelle
+- **WHEN** ein Server mit einem Token in URL, Argument, Variable oder Header gespeichert wird
+- **THEN** steht das Token nirgends im Klartext in der Datenbankdatei
 
 #### Scenario: Schlüsselspeicher nicht verfügbar
-- **WHEN** ein Wert nicht sicher gespeichert werden kann
-- **THEN** wird die Anfrage abgelehnt und nichts im Klartext gespeichert
+- **WHEN** der Schlüssel nicht gelesen oder angelegt werden kann
+- **THEN** wird das Speichern abgelehnt und nichts im Klartext geschrieben
 
-### Requirement: Keine Zugangsdaten in URL und Argumenten
-URL und Startargumente gelten als nicht geheim und werden im Klartext gespeichert; Zugangsdaten gehören in Umgebungsvariablen oder Header. Das System MUST URLs mit Benutzername oder Passwort ablehnen und MUST NOT den Query-Teil einer URL oder Startargumente in Logs oder Fehlermeldungen ausgeben.
+#### Scenario: Schlüssel verloren
+- **WHEN** gespeicherte Werte nicht mehr entschlüsselt werden können
+- **THEN** meldet der betroffene Server `error` und lässt sich neu eingeben
 
-#### Scenario: Passwort in der URL
-- **WHEN** ein Server mit einer URL der Form `https://user:pass@host/mcp` angelegt wird
-- **THEN** wird die Anfrage abgelehnt und nichts gespeichert
+### Requirement: Antworten maskieren
+Antworten der Verwaltungs-API MUST von einer URL nur Schema, Host und Port zeigen, von Startargumenten nur die Anzahl und von Variablen und Headern nur die Namen.
 
-#### Scenario: Fehler eines Servers mit Query in der URL
-- **WHEN** ein Server mit `?key=...` in der URL nicht erreichbar ist
-- **THEN** enthalten Fehlermeldung und Log den Wert nicht
+#### Scenario: Server mit Token anzeigen
+- **WHEN** ein Server mit `https://host/s/TOKEN/mcp?key=KEY` abgerufen wird
+- **THEN** enthält die Antwort `https://host` und weder `TOKEN` noch `KEY`
+
+### Requirement: URL und Argumente gezielt anzeigen
+Das System SHALL URL und Startargumente eines Servers zum Bearbeiten über einen eigenen Aufruf mit Admin-Token im Klartext liefern. Werte von Variablen und Headern MUST nur überschreibbar sein.
+
+#### Scenario: Zum Bearbeiten anzeigen
+- **WHEN** der Aufruf mit gültigem Admin-Token erfolgt
+- **THEN** enthält die Antwort URL und Argumente, aber keine Werte von Variablen oder Headern
+
+### Requirement: Keine Zugangsdaten in Logs und Meldungen
+Logs, Statusmeldungen und vom Hub erzeugte Fehler MUST NOT URL, Startargumente, Werte von Variablen und Headern, rohe Fehlertexte der Verbindung oder die Fehlerausgabe eines Serverprozesses enthalten. Antworten, die ein Server selbst auf einen Tool-Aufruf gibt, reicht der Hub unverändert weiter.
+
+#### Scenario: Verbindung schlägt fehl
+- **WHEN** ein Server mit Token in der URL nicht erreichbar ist
+- **THEN** nennen Status, Client-Fehler und Log den Server und die Art des Fehlers, aber nicht das Token
+
+#### Scenario: Server schreibt Geheimnis in die Fehlerausgabe
+- **WHEN** ein lokaler Server ein Argument in seine Fehlerausgabe schreibt
+- **THEN** erscheint es nicht in den Logs des Hubs
 
 ### Requirement: Serverstatus
-Das System SHALL pro Server einen der Status `starting`, `online`, `error` oder `off` melden, bei `error` mit einer Fehlermeldung ohne Zugangsdaten.
+Das System SHALL pro Server einen der Status `starting`, `online`, `error` oder `off` melden, bei `error` mit der Art des Fehlers.
 
 #### Scenario: Noch nicht geprüft
 - **WHEN** ein aktiver Server noch nicht geprüft wurde

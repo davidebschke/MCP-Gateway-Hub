@@ -13,7 +13,7 @@ Stand: Work in Progress, noch kein Code. Idee, Rechtemodell, Stufenplan und Desi
 | Oberfläche | React mit TypeScript, gebaut mit Vite |
 | Diagramme | Recharts |
 | Speicherung | SQLite mit SQLAlchemy |
-| Zugangsdaten | keyring |
+| Zugangsdaten | verschlüsselt (cryptography), Schlüssel in keyring |
 
 Das Frontend entsteht erst mit dem Dashboard (Stufe 3); seine Befehle werden dann unter „Werkzeuge“ ergänzt.
 

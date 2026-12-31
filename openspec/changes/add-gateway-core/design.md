@@ -38,7 +38,13 @@ Ein lokaler Server läuft als ein dauerhafter Prozess, nicht als neuer Prozess p
 Eine Hintergrundaufgabe fragt jeden aktiven Server regelmäßig mit kurzem Zeitlimit ab. Ein hängender Server darf `tools/list` nicht blockieren.
 
 ### Speicherung
-SQLite über SQLAlchemy, Datenbankdatei im Datenverzeichnis des Benutzers. Zugangsdaten über `keyring`, ein Eintrag pro Wert; die Datenbank kennt nur die Namen. Alternative: verschlüsselte Spalte; verworfen, weil der Schlüssel wieder irgendwo liegen müsste.
+SQLite über SQLAlchemy, Datenbankdatei im Datenverzeichnis des Benutzers.
+
+### Alles aus der Konfiguration ist geheim
+URL, Argumente, Variablen und Header werden mit `cryptography` (Fernet) verschlüsselt gespeichert. Ein zufälliger Schlüssel liegt über `keyring` im Schlüsselspeicher. Befehl, Servername sowie Namen von Variablen und Headern bleiben lesbar. Alternativen: Geheimnisse automatisch erkennen oder Platzhalter; verworfen, weil beides Fälle übersieht. Ein Eintrag pro Wert im Schlüsselspeicher; verworfen wegen der Größengrenze unter Windows.
+
+### Keine rohen Fehlertexte
+Der Hub meldet nur die Art eines Fehlers, verwirft die Fehlerausgabe der Serverprozesse und drosselt oder filtert Logs der Bibliotheken, die URLs ausgeben. Alternative: bekannte Werte in Texten ersetzen; verworfen, weil umkodierte oder gekürzte Werte durchrutschen. Der Aufruf, der URL und Argumente anzeigt, antwortet mit `Cache-Control: no-store`.
 
 ### Schutz
 Bindung an `127.0.0.1`, Prüfung von `Host` und `Origin` auch für `/api`, Admin-Token als Bearer-Token. Das Token liegt im Schlüsselspeicher, ein Befehl der Kommandozeile zeigt es an. Das Dashboard (Stufe 3) baut darauf auf.
@@ -47,8 +53,10 @@ Bindung an `127.0.0.1`, Prüfung von `Host` und `Origin` auch für `/api`, Admin
 
 - [Die MCP-Endpunkte sind bis Stufe 2 ohne Anmeldung] → jedes lokale Programm kann Tools aufrufen; nur Loopback, Stufe 2 folgt direkt.
 - [stdio-Server sind beliebige Programme mit den Rechten des Benutzers] → nur mit Admin-Token anlegbar; der Hub isoliert sie nicht.
-- [Zugangsdaten in URL-Query oder Startargumenten lassen sich nicht zuverlässig erkennen] → sie stehen im Klartext in Datenbank und API-Antworten; die Anleitung verweist auf Umgebungsvariablen und Header.
+- [Argumente eines laufenden Prozesses stehen in der Prozessliste] → andere Programme desselben Benutzers können sie lesen; die Anleitung empfiehlt Umgebungsvariablen.
+- [Schlüssel in der URL können beim entfernten Server geloggt werden] → nicht durch den Hub lösbar; die Anleitung empfiehlt Header.
+- [Ohne rohe Fehlertexte ist die Fehlersuche schwerer] → Art des Fehlers und Exit-Code melden.
+- [Der Schlüssel geht verloren] → Server neu eingeben.
 - [Präfix macht Tool-Namen lang, manche Clients begrenzen die Länge] → Servernamen auf 32 Zeichen begrenzen.
-- [Die Windows-Anmeldeinformationen begrenzen die Größe eines Werts] → zu große Werte mit klarer Meldung ablehnen.
 - [CI läuft unter Linux ohne Schlüsselspeicher] → Tests nutzen einen Speicher im Arbeitsspeicher.
 - [FastMCP ändert sich schnell] → Version auf `>=4.2,<4.3` begrenzen.

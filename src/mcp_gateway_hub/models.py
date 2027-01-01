@@ -8,7 +8,7 @@ __all__ = [
     "StoredServerConfig",
 ]
 
-from sqlalchemy import JSON, ForeignKey, String
+from sqlalchemy import ForeignKey, String
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from mcp_gateway_hub.names import MAX_NAME_LENGTH
@@ -42,9 +42,10 @@ class StoredServerConfig(Base):
     url: Mapped[str | None]
     # The whole list as one encrypted JSON text.
     arguments: Mapped[str]
-    # Readable names with encrypted values.
-    variables: Mapped[dict[str, str]] = mapped_column(JSON)
-    headers: Mapped[dict[str, str]] = mapped_column(JSON)
+    # JSON objects with readable names and encrypted values. Parsed only
+    # when decrypting, so that a damaged one affects no other row.
+    variables: Mapped[str]
+    headers: Mapped[str]
 
 
 class StoredServer(Base):

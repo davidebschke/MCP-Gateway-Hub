@@ -55,11 +55,10 @@ class ServerConfigStore:
 
     def create(self, config: ServerConfig) -> int:
         """Save a configuration and return its ID."""
+        # The key store may wait for the user, so ask it before the
+        # database is locked.
+        values = _encrypt_config(config, load_or_create_cipher())
         with self._engine.begin() as connection:
-            # The write lock also keeps two hubs from creating a key at
-            # the same time.
-            connection.exec_driver_sql("BEGIN IMMEDIATE")
-            values = _encrypt_config(config, load_or_create_cipher())
             return connection.execute(
                 insert(StoredServerConfig)
                 .values(values)
@@ -88,10 +87,9 @@ class ServerConfigStore:
 
     def replace(self, config_id: int, config: ServerConfig) -> None:
         """Replace all values of an existing configuration."""
+        # See create.
+        values = _encrypt_config(config, load_or_create_cipher())
         with self._engine.begin() as connection:
-            # See create.
-            connection.exec_driver_sql("BEGIN IMMEDIATE")
-            values = _encrypt_config(config, load_or_create_cipher())
             result = connection.execute(
                 update(StoredServerConfig)
                 .where(StoredServerConfig.id == config_id)

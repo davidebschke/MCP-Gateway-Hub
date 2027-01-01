@@ -41,7 +41,7 @@ Eine Hintergrundaufgabe fragt jeden aktiven Server regelmäßig mit kurzem Zeitl
 SQLite über SQLAlchemy, Datenbankdatei im Datenverzeichnis des Benutzers. Die Konfiguration steht in einer eigenen Tabelle `server_configs`, auf die der Server mit Name und Kategorie verweist. Alternative: eine gemeinsame Tabelle; verworfen, damit die Verschlüsselung für sich testbar bleibt.
 
 ### Alles aus der Konfiguration ist geheim
-URL, Argumente, Variablen und Header werden mit `cryptography` (Fernet) verschlüsselt gespeichert. Ein zufälliger Schlüssel liegt über `keyring` im Schlüsselspeicher. Befehl, Servername sowie Namen von Variablen und Headern bleiben lesbar. Alternativen: Geheimnisse automatisch erkennen oder Platzhalter; verworfen, weil beides Fälle übersieht. Ein Eintrag pro Wert im Schlüsselspeicher; verworfen wegen der Größengrenze unter Windows.
+URL, Argumente, Variablen und Header werden mit `cryptography` (Fernet) verschlüsselt gespeichert. Ein zufälliger Schlüssel liegt über `keyring` im Schlüsselspeicher; eine Sperrdatei verhindert, dass zwei Hubs ihn gleichzeitig anlegen. Befehl, Servername sowie Namen von Variablen und Headern bleiben lesbar. Alternativen: Geheimnisse automatisch erkennen oder Platzhalter; verworfen, weil beides Fälle übersieht. Ein Eintrag pro Wert im Schlüsselspeicher; verworfen wegen der Größengrenze unter Windows.
 
 ### Keine rohen Fehlertexte
 Der Hub meldet nur die Art eines Fehlers, verwirft die Fehlerausgabe der Serverprozesse und drosselt oder filtert Logs der Bibliotheken, die URLs ausgeben. Alternative: bekannte Werte in Texten ersetzen; verworfen, weil umkodierte oder gekürzte Werte durchrutschen. Der Aufruf, der URL und Argumente anzeigt, antwortet mit `Cache-Control: no-store`.

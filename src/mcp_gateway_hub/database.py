@@ -1,12 +1,18 @@
 """Location and setup of the SQLite database."""
 
-__all__ = ["default_database_path", "open_database"]
+__all__ = [
+    "default_data_directory",
+    "default_database_path",
+    "open_database",
+]
 
 from pathlib import Path
 
 from platformdirs import user_data_path
-from sqlalchemy import URL, Engine, create_engine
+from sqlalchemy import URL, Engine, create_engine, event
 from sqlalchemy.dialects.sqlite import insert
+from sqlalchemy.engine.interfaces import DBAPIConnection
+from sqlalchemy.pool import ConnectionPoolEntry
 
 from mcp_gateway_hub.models import DEFAULT_CATEGORY, Base, Category
 
@@ -14,10 +20,14 @@ _APP_NAME = "mcp-gateway-hub"
 _DATABASE_FILE_NAME = "hub.db"
 
 
+def default_data_directory() -> Path:
+    """Return the directory for the data of the user."""
+    return user_data_path(_APP_NAME, appauthor=False)
+
+
 def default_database_path() -> Path:
     """Return the database path in the data directory of the user."""
-    data_directory = user_data_path(_APP_NAME, appauthor=False)
-    return data_directory / _DATABASE_FILE_NAME
+    return default_data_directory() / _DATABASE_FILE_NAME
 
 
 def open_database(path: Path | None = None) -> Engine:
@@ -33,6 +43,7 @@ def open_database(path: Path | None = None) -> Engine:
     path.touch(mode=0o600)
 
     engine = create_engine(URL.create("sqlite", database=str(path)))
+    event.listen(engine, "connect", _enable_secure_delete)
     with engine.begin() as connection:
         # Take the write lock first, so that two hubs that start at the
         # same time do not both create the tables.
@@ -44,3 +55,13 @@ def open_database(path: Path | None = None) -> Engine:
             .on_conflict_do_nothing()
         )
     return engine
+
+
+def _enable_secure_delete(
+    dbapi_connection: DBAPIConnection, _: ConnectionPoolEntry
+) -> None:
+    # Overwrites deleted rows, so that deleted credentials do not stay
+    # in the database file.
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA secure_delete = ON")
+    cursor.close()

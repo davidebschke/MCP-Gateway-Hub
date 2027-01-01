@@ -10,9 +10,17 @@ __all__ = [
 
 import keyring
 from cryptography.fernet import Fernet, InvalidToken
+from filelock import FileLock
+
+from mcp_gateway_hub.database import default_data_directory
 
 _KEY_SERVICE = "mcp-gateway-hub"
 _KEY_USERNAME = "encryption-key"
+_LOCK_FILE_NAME = "encryption-key.lock"
+_LOCK_TIMEOUT_SECONDS = 60
+# Python strings can contain lone surrogates, for example from JSON. The
+# error for them would contain the secret, so they are let through.
+_ENCODING_ERRORS = "surrogatepass"
 
 
 class KeyStoreUnavailableError(RuntimeError):
@@ -36,49 +44,68 @@ class Cipher:
 
     def encrypt(self, text: str) -> str:
         """Return the encrypted text."""
-        return self._fernet.encrypt(text.encode()).decode("ascii")
+        data = text.encode(errors=_ENCODING_ERRORS)
+        return self._fernet.encrypt(data).decode("ascii")
 
     def decrypt(self, token: str) -> str:
         """Return the original text of an encrypted text."""
         try:
-            return self._fernet.decrypt(token).decode()
+            data = self._fernet.decrypt(token)
         except InvalidToken as error:
             raise DecryptionError from error
+        return data.decode(errors=_ENCODING_ERRORS)
 
 
 def load_cipher() -> Cipher:
     """Return a cipher with the existing key.
 
-    Without a key, nothing that was encrypted earlier can be read, so
-    DecryptionError is raised.
+    Without a usable key, nothing that was encrypted earlier can be
+    read, so DecryptionError is raised.
     """
-    key = _read_key()
-    if key is None:
+    cipher = _read_cipher()
+    if cipher is None:
         raise DecryptionError
-    return _build_cipher(key)
+    return cipher
 
 
 def load_or_create_cipher() -> Cipher:
-    """Return a cipher and create the key if there is none yet.
+    """Return a cipher and create the key if there is no usable one."""
+    cipher = _read_cipher()
+    if cipher is not None:
+        return cipher
 
-    The caller must prevent concurrent calls. Otherwise, one of two new
-    keys is lost together with everything encrypted with it.
-    """
+    try:
+        data_directory = default_data_directory()
+        data_directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        # All hubs of the user share one key. Without the lock, two of
+        # them could each create one, and the first would be lost.
+        with FileLock(
+            data_directory / _LOCK_FILE_NAME, timeout=_LOCK_TIMEOUT_SECONDS
+        ):
+            return _read_cipher() or _create_cipher()
+    except OSError as error:
+        raise KeyStoreUnavailableError(
+            "The encryption key cannot be created."
+        ) from error
+
+
+def _read_cipher() -> Cipher | None:
+    # Returns None if there is no key or if it is damaged. A damaged key
+    # cannot decrypt anything, so it is as good as lost.
     key = _read_key()
     if key is None:
-        key = Fernet.generate_key().decode("ascii")
-        _save_key(key)
-    return _build_cipher(key)
-
-
-def _build_cipher(key: str) -> Cipher:
-    # Reports a damaged key like a key that cannot be read.
+        return None
     try:
         return Cipher(key)
-    except ValueError as error:
-        raise KeyStoreUnavailableError(
-            "The encryption key in the key store is damaged."
-        ) from error
+    except ValueError:
+        return None
+
+
+def _create_cipher() -> Cipher:
+    # Saves a new random key. The caller must hold the lock.
+    key = Fernet.generate_key().decode("ascii")
+    _save_key(key)
+    return Cipher(key)
 
 
 def _read_key() -> str | None:

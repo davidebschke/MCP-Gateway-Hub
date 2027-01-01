@@ -27,6 +27,8 @@ class StoredServerConfig(Base):
     """A server configuration as stored, with encrypted secrets."""
 
     __tablename__ = "server_configs"
+    # Never give the ID of a deleted configuration to a new one.
+    __table_args__ = {"sqlite_autoincrement": True}
 
     id: Mapped[int] = mapped_column(primary_key=True)
     command: Mapped[str | None]

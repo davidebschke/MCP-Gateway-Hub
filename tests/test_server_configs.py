@@ -1,3 +1,5 @@
+import re
+import time
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 
@@ -6,6 +8,7 @@ import pytest
 from keyring.backends import fail, null
 from keyring.errors import KeyringLocked
 
+from mcp_gateway_hub.categories import CategoryStore
 from mcp_gateway_hub.database import open_database
 from mcp_gateway_hub.encryption import (
     DecryptionError,
@@ -51,7 +54,6 @@ def break_saving(memory_keyring, monkeypatch):
     def raise_os_error(*args):
         raise OSError
 
-    memory_keyring.passwords.clear()
     monkeypatch.setattr(memory_keyring, "set_password", raise_os_error)
 
 
@@ -61,11 +63,6 @@ def remove_backend(memory_keyring, monkeypatch):
 
 def discard_passwords(memory_keyring, monkeypatch):
     keyring.set_keyring(null.Keyring())
-
-
-def damage_key(memory_keyring, monkeypatch):
-    for entry in memory_keyring.passwords:
-        memory_keyring.passwords[entry] = "damaged"
 
 
 @pytest.mark.parametrize(
@@ -147,13 +144,13 @@ def test_unknown_config_is_reported(store):
         break_saving,
         remove_backend,
         discard_passwords,
-        damage_key,
     ],
 )
 def test_nothing_is_saved_without_key_store(
     store, database_path, memory_keyring, monkeypatch, break_key_store
 ):
     config_id = store.create(ServerConfig(command="uvx"))
+    memory_keyring.passwords.clear()
     content = database_path.read_bytes()
     break_key_store(memory_keyring, monkeypatch)
 
@@ -176,9 +173,11 @@ def test_unavailable_key_store_is_reported_when_reading(
         store.get(config_id)
 
 
-def test_lost_key_is_reported_when_reading(store, memory_keyring):
+@pytest.mark.parametrize("damaged_key", [None, "damaged"])
+def test_lost_key_is_reported_and_replaced(store, memory_keyring, damaged_key):
     config_id = store.create(FULL_CONFIG)
-    memory_keyring.passwords.clear()
+    (entry,) = memory_keyring.passwords
+    memory_keyring.passwords[entry] = damaged_key
 
     with pytest.raises(DecryptionError):
         store.get(config_id)
@@ -188,11 +187,75 @@ def test_lost_key_is_reported_when_reading(store, memory_keyring):
     assert store.get(new_id) == FULL_CONFIG
     with pytest.raises(DecryptionError):
         store.get(config_id)
+    store.replace(config_id, FULL_CONFIG)
+    assert store.get(config_id) == FULL_CONFIG
 
 
-def test_concurrent_first_saves_share_one_key(tmp_path, memory_keyring):
+def test_deleted_and_replaced_values_leave_database_file(store, database_path):
+    fernet_prefix = b"gAAAAA"
+    replaced_id = store.create(ServerConfig(headers={"Old": TOKEN}))
+    (old_token,) = re.findall(rb'"Old": "([^"]+)"', database_path.read_bytes())
+    store.replace(replaced_id, ServerConfig(command="uvx"))
+    assert old_token not in database_path.read_bytes()
+
+    store.delete(replaced_id)
+    assert fernet_prefix not in database_path.read_bytes()
+
+
+def test_deleted_id_is_not_reused(store):
+    deleted_id = store.create(FULL_CONFIG)
+    store.delete(deleted_id)
+
+    assert store.create(FULL_CONFIG) != deleted_id
+
+
+def test_lone_surrogate_is_preserved(store):
+    config = ServerConfig(
+        url=f"https://{TOKEN}/\ud800", headers={"Key": "\udfff"}
+    )
+
+    assert store.get(store.create(config)) == config
+
+
+def test_database_is_writable_while_key_store_waits(
+    store, database_path, memory_keyring, monkeypatch
+):
+    engine = open_database(database_path)
+    categories = CategoryStore(engine)
+    read_password = memory_keyring.get_password
+    names = iter(["during-create", "during-replace"])
+
+    def write_and_read(*args):
+        categories.create(next(names))
+        return read_password(*args)
+
+    config_id = store.create(FULL_CONFIG)
+    monkeypatch.setattr(memory_keyring, "get_password", write_and_read)
+    store.create(FULL_CONFIG)
+    store.replace(config_id, FULL_CONFIG)
+
+    assert categories.list_names() == [
+        "during-create",
+        "during-replace",
+        "general",
+    ]
+    engine.dispose()
+
+
+@pytest.mark.parametrize("database_count", [1, 4])
+def test_concurrent_first_saves_share_one_key(
+    tmp_path, memory_keyring, monkeypatch, database_count
+):
     saver_count = 4
     barrier = Barrier(saver_count)
+    set_password = memory_keyring.set_password
+
+    # Gives the other savers time to find no key yet.
+    def set_password_slowly(*args):
+        time.sleep(0.02)
+        set_password(*args)
+
+    monkeypatch.setattr(memory_keyring, "set_password", set_password_slowly)
 
     def save(path):
         engine = open_database(path)
@@ -201,16 +264,22 @@ def test_concurrent_first_saves_share_one_key(tmp_path, memory_keyring):
         engine.dispose()
         return config_id
 
+    def load(path, config_id):
+        engine = open_database(path)
+        config = ServerConfigStore(engine).get(config_id)
+        engine.dispose()
+        return config
+
     with ThreadPoolExecutor(saver_count) as executor:
         for attempt in range(10):
             memory_keyring.passwords.clear()
-            path = tmp_path / f"{attempt}.db"
-            config_ids = list(executor.map(save, [path] * saver_count))
+            paths = [
+                tmp_path / f"{attempt}-{saver % database_count}.db"
+                for saver in range(saver_count)
+            ]
+            config_ids = list(executor.map(save, paths))
 
-            engine = open_database(path)
-            store = ServerConfigStore(engine)
-            configs = [store.get(config_id) for config_id in config_ids]
-            engine.dispose()
+            configs = list(map(load, paths, config_ids))
             assert configs == [FULL_CONFIG] * saver_count
 
 

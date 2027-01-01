@@ -1,6 +1,7 @@
 """Persistent storage of categories."""
 
 __all__ = [
+    "CategoryInUseError",
     "CategoryNotFoundError",
     "CategoryStore",
     "DuplicateCategoryError",
@@ -12,6 +13,14 @@ from sqlalchemy.exc import IntegrityError
 
 from mcp_gateway_hub.models import DEFAULT_CATEGORY, Category
 from mcp_gateway_hub.names import validate_name
+
+
+class CategoryInUseError(ValueError):
+    """Raised when a category with servers would be deleted."""
+
+    def __init__(self, name: str) -> None:
+        """Describe which category still contains servers."""
+        super().__init__(f"The category '{name}' still contains servers.")
 
 
 class CategoryNotFoundError(LookupError):
@@ -82,12 +91,15 @@ class CategoryStore:
             raise CategoryNotFoundError(name)
 
     def delete(self, name: str) -> None:
-        """Delete a category other than the default category."""
+        """Delete an empty category other than the default category."""
         if name == DEFAULT_CATEGORY:
             raise ProtectedCategoryError
-        with self._engine.begin() as connection:
-            result = connection.execute(
-                delete(Category).where(Category.name == name)
-            )
+        try:
+            with self._engine.begin() as connection:
+                result = connection.execute(
+                    delete(Category).where(Category.name == name)
+                )
+        except IntegrityError as error:
+            raise CategoryInUseError(name) from error
         if result.rowcount == 0:
             raise CategoryNotFoundError(name)

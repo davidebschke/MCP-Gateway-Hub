@@ -4,6 +4,11 @@ __all__ = [
     "ServerConfig",
     "ServerConfigNotFoundError",
     "ServerConfigStore",
+    "decrypt_config",
+    "delete_config",
+    "encrypt_config",
+    "insert_config",
+    "update_config",
 ]
 
 import json
@@ -11,7 +16,15 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from sqlalchemy import Engine, delete, insert, select, update
+from sqlalchemy import (
+    Connection,
+    Engine,
+    Row,
+    delete,
+    insert,
+    select,
+    update,
+)
 
 from mcp_gateway_hub.encryption import (
     Cipher,
@@ -55,15 +68,9 @@ class ServerConfigStore:
 
     def create(self, config: ServerConfig) -> int:
         """Save a configuration and return its ID."""
-        # The key store may wait for the user, so ask it before the
-        # database is locked.
-        values = _encrypt_config(config, load_or_create_cipher())
+        values = encrypt_config(config)
         with self._engine.begin() as connection:
-            return connection.execute(
-                insert(StoredServerConfig)
-                .values(values)
-                .returning(StoredServerConfig.id)
-            ).scalar_one()
+            return insert_config(connection, values)
 
     def get(self, config_id: int) -> ServerConfig:
         """Return a decrypted configuration."""
@@ -75,44 +82,59 @@ class ServerConfigStore:
             ).one_or_none()
         if row is None:
             raise ServerConfigNotFoundError(config_id)
-
-        cipher = load_cipher()
-        return ServerConfig(
-            command=row.command,
-            url=None if row.url is None else cipher.decrypt(row.url),
-            arguments=tuple(json.loads(cipher.decrypt(row.arguments))),
-            variables=_decrypt_values(row.variables, cipher),
-            headers=_decrypt_values(row.headers, cipher),
-        )
+        return decrypt_config(row)
 
     def replace(self, config_id: int, config: ServerConfig) -> None:
         """Replace all values of an existing configuration."""
-        # See create.
-        values = _encrypt_config(config, load_or_create_cipher())
+        values = encrypt_config(config)
         with self._engine.begin() as connection:
-            result = connection.execute(
-                update(StoredServerConfig)
-                .where(StoredServerConfig.id == config_id)
-                .values(values)
-            )
-        if result.rowcount == 0:
-            raise ServerConfigNotFoundError(config_id)
+            update_config(connection, config_id, values)
 
     def delete(self, config_id: int) -> None:
         """Delete a configuration, which does not require the key."""
         with self._engine.begin() as connection:
-            result = connection.execute(
-                delete(StoredServerConfig).where(
-                    StoredServerConfig.id == config_id
-                )
-            )
-        if result.rowcount == 0:
-            raise ServerConfigNotFoundError(config_id)
+            delete_config(connection, config_id)
 
 
-def _encrypt_config(config: ServerConfig, cipher: Cipher) -> dict[str, Any]:
-    # Returns the column values. Only the command and the names of
-    # variables and headers stay readable.
+def insert_config(connection: Connection, values: Mapping[str, Any]) -> int:
+    """Insert values from encrypt_config and return the new ID."""
+    return connection.execute(
+        insert(StoredServerConfig)
+        .values(values)
+        .returning(StoredServerConfig.id)
+    ).scalar_one()
+
+
+def update_config(
+    connection: Connection, config_id: int, values: Mapping[str, Any]
+) -> None:
+    """Replace a configuration with values from encrypt_config."""
+    result = connection.execute(
+        update(StoredServerConfig)
+        .where(StoredServerConfig.id == config_id)
+        .values(values)
+    )
+    if result.rowcount == 0:
+        raise ServerConfigNotFoundError(config_id)
+
+
+def delete_config(connection: Connection, config_id: int) -> None:
+    """Delete a configuration, which does not require the key."""
+    result = connection.execute(
+        delete(StoredServerConfig).where(StoredServerConfig.id == config_id)
+    )
+    if result.rowcount == 0:
+        raise ServerConfigNotFoundError(config_id)
+
+
+def encrypt_config(config: ServerConfig) -> dict[str, Any]:
+    """Return the column values for a configuration.
+
+    Only the command and the names of variables and headers stay
+    readable. The key store may wait for the user, so call this before
+    the database is locked.
+    """
+    cipher = load_or_create_cipher()
     return {
         "command": config.command,
         "url": None if config.url is None else cipher.encrypt(config.url),
@@ -120,6 +142,22 @@ def _encrypt_config(config: ServerConfig, cipher: Cipher) -> dict[str, Any]:
         "variables": _encrypt_values(config.variables, cipher),
         "headers": _encrypt_values(config.headers, cipher),
     }
+
+
+def decrypt_config(row: Row[Any]) -> ServerConfig:
+    """Return the configuration from a row of its table.
+
+    The key store may wait for the user, so call this after the
+    database connection is closed.
+    """
+    cipher = load_cipher()
+    return ServerConfig(
+        command=row.command,
+        url=None if row.url is None else cipher.decrypt(row.url),
+        arguments=tuple(json.loads(cipher.decrypt(row.arguments))),
+        variables=_decrypt_values(row.variables, cipher),
+        headers=_decrypt_values(row.headers, cipher),
+    )
 
 
 def _encrypt_values(

@@ -9,11 +9,26 @@ __all__ = [
 ]
 
 from dataclasses import dataclass
+from typing import Any
 
-from sqlalchemy import Connection, Engine, delete, insert, select, update
+from sqlalchemy import (
+    Connection,
+    Engine,
+    Row,
+    delete,
+    insert,
+    select,
+    update,
+)
 from sqlalchemy.exc import IntegrityError
 
 from mcp_gateway_hub.categories import CategoryNotFoundError
+from mcp_gateway_hub.encryption import (
+    Cipher,
+    DecryptionError,
+    KeyStoreUnavailableError,
+    load_cipher,
+)
 from mcp_gateway_hub.models import (
     DEFAULT_CATEGORY,
     Category,
@@ -29,6 +44,7 @@ from mcp_gateway_hub.server_configs import (
     insert_config,
     update_config,
 )
+from mcp_gateway_hub.statuses import ServerError, ServerState, ServerStatus
 
 
 @dataclass(frozen=True)
@@ -84,6 +100,36 @@ class ServerStore:
                 for name, category, enabled in rows
             ]
 
+    def list_statuses(self) -> dict[str, ServerStatus]:
+        """Return the status of each server by name.
+
+        Only the stored values are checked, not the connection, so an
+        enabled server with readable values counts as starting.
+        """
+        with self._engine.connect() as connection:
+            rows = connection.execute(
+                select(
+                    StoredServer.name,
+                    StoredServer.enabled,
+                    *StoredServerConfig.__table__.columns,
+                )
+                .join(
+                    StoredServerConfig,
+                    StoredServer.config_id == StoredServerConfig.id,
+                )
+                .order_by(StoredServer.name)
+            ).all()
+
+        statuses = {
+            row.name: ServerStatus(ServerState.OFF)
+            for row in rows
+            if not row.enabled
+        }
+        enabled_rows = [row for row in rows if row.enabled]
+        if enabled_rows:
+            statuses |= _check_configs(enabled_rows)
+        return statuses
+
     def get_config(self, name: str) -> ServerConfig:
         """Return the decrypted configuration of a server."""
         with self._engine.connect() as connection:
@@ -97,7 +143,7 @@ class ServerStore:
             ).one_or_none()
         if row is None:
             raise ServerNotFoundError(name)
-        return decrypt_config(row)
+        return decrypt_config(row, load_cipher())
 
     def create(
         self,
@@ -191,6 +237,29 @@ class ServerStore:
             if config_id is None:
                 raise ServerNotFoundError(name)
             delete_config(connection, config_id)
+
+
+def _check_configs(rows: list[Row[Any]]) -> dict[str, ServerStatus]:
+    # Returns the status of each enabled server. Loads the key only
+    # once, because the key store may ask the user.
+    try:
+        cipher = load_cipher()
+    except DecryptionError:
+        error = ServerError.DECRYPTION_FAILED
+    except KeyStoreUnavailableError:
+        error = ServerError.KEY_STORE_UNAVAILABLE
+    else:
+        return {row.name: _check_config(row, cipher) for row in rows}
+    return {row.name: ServerStatus(ServerState.ERROR, error) for row in rows}
+
+
+def _check_config(row: Row[Any], cipher: Cipher) -> ServerStatus:
+    # Reports whether the values of one enabled server are readable.
+    try:
+        decrypt_config(row, cipher)
+    except DecryptionError:
+        return ServerStatus(ServerState.ERROR, ServerError.DECRYPTION_FAILED)
+    return ServerStatus(ServerState.STARTING)
 
 
 def _validate_config(config: ServerConfig) -> None:

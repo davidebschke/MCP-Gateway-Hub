@@ -21,6 +21,7 @@ from mcp_gateway_hub.servers import (
     ServerNotFoundError,
     ServerStore,
 )
+from mcp_gateway_hub.statuses import ServerError, ServerState, ServerStatus
 
 TOKEN = "s3cret-t0ken"
 LOCAL_CONFIG = ServerConfig(
@@ -31,6 +32,15 @@ LOCAL_CONFIG = ServerConfig(
 REMOTE_CONFIG = ServerConfig(
     url=f"https://host.example/{TOKEN}/mcp",
     headers={"Authorization": f"Bearer {TOKEN}"},
+)
+
+STARTING = ServerStatus(ServerState.STARTING)
+OFF = ServerStatus(ServerState.OFF)
+DECRYPTION_FAILED = ServerStatus(
+    ServerState.ERROR, ServerError.DECRYPTION_FAILED
+)
+KEY_STORE_UNAVAILABLE = ServerStatus(
+    ServerState.ERROR, ServerError.KEY_STORE_UNAVAILABLE
 )
 
 
@@ -290,3 +300,95 @@ def test_nothing_is_saved_without_key_store(
     assert store.list_servers() == [Server("files", "general", True)]
     assert store.get_config("files") == LOCAL_CONFIG
     assert count_configs(engine) == 1
+
+
+def test_enabled_server_is_starting_and_disabled_server_is_off(store):
+    assert store.list_statuses() == {}
+    store.create("files", LOCAL_CONFIG)
+    store.create("other", REMOTE_CONFIG)
+    store.set_enabled("other", False)
+
+    assert store.list_statuses() == {"files": STARTING, "other": OFF}
+
+
+@pytest.mark.parametrize("damaged_key", [None, "damaged"])
+def test_lost_key_is_reported_until_server_is_entered_again(
+    store, database_path, memory_keyring, damaged_key
+):
+    store.create("files", LOCAL_CONFIG)
+    store.create("off", LOCAL_CONFIG)
+    store.create("other", REMOTE_CONFIG)
+    store.set_enabled("off", False)
+    (entry,) = memory_keyring.passwords
+    memory_keyring.passwords[entry] = damaged_key
+
+    engine = open_database(database_path)
+    reopened_store = ServerStore(engine)
+    lost_statuses = reopened_store.list_statuses()
+    reopened_store.update("files", config=LOCAL_CONFIG)
+    # The new key does not fit the values of the other server.
+    partly_restored_statuses = reopened_store.list_statuses()
+    reopened_store.delete("other")
+    reopened_store.create("other", REMOTE_CONFIG)
+    restored_statuses = reopened_store.list_statuses()
+    config = reopened_store.get_config("files")
+    engine.dispose()
+
+    assert lost_statuses == {
+        "files": DECRYPTION_FAILED,
+        "off": OFF,
+        "other": DECRYPTION_FAILED,
+    }
+    assert partly_restored_statuses == {
+        "files": STARTING,
+        "off": OFF,
+        "other": DECRYPTION_FAILED,
+    }
+    assert restored_statuses == {
+        "files": STARTING,
+        "off": OFF,
+        "other": STARTING,
+    }
+    assert config == LOCAL_CONFIG
+
+
+def test_unavailable_key_store_is_reported_until_it_works_again(
+    store, memory_keyring, monkeypatch
+):
+    def raise_os_error(*args):
+        raise OSError
+
+    store.create("files", LOCAL_CONFIG)
+    store.create("off", LOCAL_CONFIG)
+    store.set_enabled("off", False)
+    with monkeypatch.context() as patch:
+        patch.setattr(memory_keyring, "get_password", raise_os_error)
+        assert store.list_statuses() == {
+            "files": KEY_STORE_UNAVAILABLE,
+            "off": OFF,
+        }
+
+    assert store.list_statuses() == {"files": STARTING, "off": OFF}
+
+
+def test_statuses_read_the_key_once_and_only_if_needed(
+    store, memory_keyring, monkeypatch
+):
+    read_password = memory_keyring.get_password
+    reads = []
+
+    def count_read(*args):
+        reads.append(args)
+        return read_password(*args)
+
+    store.create("files", LOCAL_CONFIG)
+    store.create("other", REMOTE_CONFIG)
+    monkeypatch.setattr(memory_keyring, "get_password", count_read)
+
+    store.list_statuses()
+    assert len(reads) == 1
+
+    store.set_enabled("files", False)
+    store.set_enabled("other", False)
+    store.list_statuses()
+    assert len(reads) == 1

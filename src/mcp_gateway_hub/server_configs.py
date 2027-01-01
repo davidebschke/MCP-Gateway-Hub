@@ -82,7 +82,7 @@ class ServerConfigStore:
             ).one_or_none()
         if row is None:
             raise ServerConfigNotFoundError(config_id)
-        return decrypt_config(row)
+        return decrypt_config(row, load_cipher())
 
     def replace(self, config_id: int, config: ServerConfig) -> None:
         """Replace all values of an existing configuration."""
@@ -144,13 +144,12 @@ def encrypt_config(config: ServerConfig) -> dict[str, Any]:
     }
 
 
-def decrypt_config(row: Row[Any]) -> ServerConfig:
+def decrypt_config(row: Row[Any], cipher: Cipher) -> ServerConfig:
     """Return the configuration from a row of its table.
 
-    The key store may wait for the user, so call this after the
+    The key store may wait for the user, so load the cipher after the
     database connection is closed.
     """
-    cipher = load_cipher()
     return ServerConfig(
         command=row.command,
         url=None if row.url is None else cipher.decrypt(row.url),

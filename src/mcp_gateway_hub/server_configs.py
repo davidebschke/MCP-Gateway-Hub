@@ -1,6 +1,7 @@
 """Encrypted storage of server configurations."""
 
 __all__ = [
+    "CONFIG_COLUMNS",
     "ServerConfig",
     "ServerConfigNotFoundError",
     "ServerConfigStore",
@@ -19,7 +20,9 @@ from typing import Any
 from sqlalchemy import (
     Connection,
     Engine,
+    LargeBinary,
     Row,
+    cast,
     delete,
     insert,
     select,
@@ -33,6 +36,19 @@ from mcp_gateway_hub.encryption import (
     load_or_create_cipher,
 )
 from mcp_gateway_hub.models import StoredServerConfig
+
+# The columns for decrypt_config as raw bytes. As texts, a single
+# damaged one would make reading all rows fail.
+CONFIG_COLUMNS: tuple[Any, ...] = tuple(
+    cast(column, LargeBinary).label(column.key)
+    for column in (
+        StoredServerConfig.command,
+        StoredServerConfig.url,
+        StoredServerConfig.arguments,
+        StoredServerConfig.variables,
+        StoredServerConfig.headers,
+    )
+)
 
 
 @dataclass(frozen=True)
@@ -77,7 +93,7 @@ class ServerConfigStore:
         """Return a decrypted configuration."""
         with self._engine.connect() as connection:
             row = connection.execute(
-                select(StoredServerConfig.__table__).where(
+                select(*CONFIG_COLUMNS).where(
                     StoredServerConfig.id == config_id
                 )
             ).one_or_none()
@@ -145,22 +161,32 @@ def encrypt_config(config: ServerConfig) -> dict[str, Any]:
     }
 
 
-def decrypt_config(row: Row[Any], cipher: Cipher) -> ServerConfig:
-    """Return the configuration from a row of its table.
+def decrypt_config(row: Row[*tuple[Any, ...]], cipher: Cipher) -> ServerConfig:
+    """Return the configuration from a row with CONFIG_COLUMNS.
 
     The key store may wait for the user, so load the cipher after the
     database connection is closed.
     """
     try:
         return ServerConfig(
-            command=row.command,
-            url=None if row.url is None else cipher.decrypt(row.url),
-            arguments=tuple(json.loads(cipher.decrypt(row.arguments))),
-            variables=_decrypt_values(json.loads(row.variables), cipher),
-            headers=_decrypt_values(json.loads(row.headers), cipher),
+            command=None if row.command is None else row.command.decode(),
+            url=None if row.url is None else cipher.decrypt(row.url.decode()),
+            arguments=tuple(
+                json.loads(cipher.decrypt(row.arguments.decode()))
+            ),
+            variables=_decrypt_values(
+                json.loads(row.variables.decode()), cipher
+            ),
+            headers=_decrypt_values(json.loads(row.headers.decode()), cipher),
         )
-    # Damaged values can be invalid JSON or have the wrong type.
-    except (AttributeError, TypeError, ValueError) as error:
+    # Damaged values can be invalid text or JSON, have the wrong type,
+    # or be nested too deeply.
+    except (
+        AttributeError,
+        RecursionError,
+        TypeError,
+        ValueError,
+    ) as error:
         raise DecryptionError from error
 
 

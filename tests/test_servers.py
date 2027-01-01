@@ -364,6 +364,10 @@ def test_lost_key_is_reported_until_server_is_entered_again(
         {"arguments": "b\u00fcro"},
         {"url": "oops"},
         {"variables": text("CAST(x'ff41' AS TEXT)")},
+        {"variables": text("CAST(x'7b22ff223a22227d' AS TEXT)")},
+        {"command": text("CAST(x'ff41' AS TEXT)")},
+        {"command": None},
+        {"variables": "[" * 200_000},
     ],
     ids=[
         "no-json",
@@ -373,6 +377,10 @@ def test_lost_key_is_reported_until_server_is_entered_again(
         "arguments",
         "url",
         "non-utf-8",
+        "non-utf-8-name",
+        "non-utf-8-command",
+        "no-command",
+        "deeply-nested",
     ],
 )
 def test_damaged_values_affect_only_their_server(

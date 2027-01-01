@@ -8,6 +8,7 @@ __all__ = [
     "ServerStore",
 ]
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -37,6 +38,7 @@ from mcp_gateway_hub.models import (
 )
 from mcp_gateway_hub.names import validate_name
 from mcp_gateway_hub.server_configs import (
+    CONFIG_COLUMNS,
     ServerConfig,
     decrypt_config,
     delete_config,
@@ -111,7 +113,7 @@ class ServerStore:
                 select(
                     StoredServer.name,
                     StoredServer.enabled,
-                    *StoredServerConfig.__table__.columns,
+                    *CONFIG_COLUMNS,
                 )
                 .join(
                     StoredServerConfig,
@@ -134,7 +136,7 @@ class ServerStore:
         """Return the decrypted configuration of a server."""
         with self._engine.connect() as connection:
             row = connection.execute(
-                select(StoredServerConfig.__table__)
+                select(*CONFIG_COLUMNS)
                 .join(
                     StoredServer,
                     StoredServer.config_id == StoredServerConfig.id,
@@ -143,7 +145,7 @@ class ServerStore:
             ).one_or_none()
         if row is None:
             raise ServerNotFoundError(name)
-        return decrypt_config(row, load_cipher())
+        return _read_config(row, load_cipher())
 
     def create(
         self,
@@ -239,7 +241,9 @@ class ServerStore:
             delete_config(connection, config_id)
 
 
-def _check_configs(rows: list[Row[Any]]) -> dict[str, ServerStatus]:
+def _check_configs(
+    rows: Sequence[Row[*tuple[Any, ...]]],
+) -> dict[str, ServerStatus]:
     # Returns the status of each enabled server. Loads the key only
     # once, because the key store may ask the user.
     try:
@@ -253,13 +257,24 @@ def _check_configs(rows: list[Row[Any]]) -> dict[str, ServerStatus]:
     return {row.name: ServerStatus(ServerState.ERROR, error) for row in rows}
 
 
-def _check_config(row: Row[Any], cipher: Cipher) -> ServerStatus:
+def _check_config(row: Row[*tuple[Any, ...]], cipher: Cipher) -> ServerStatus:
     # Reports whether the values of one enabled server are readable.
     try:
-        decrypt_config(row, cipher)
+        _read_config(row, cipher)
     except DecryptionError:
         return ServerStatus(ServerState.ERROR, ServerError.DECRYPTION_FAILED)
     return ServerStatus(ServerState.STARTING)
+
+
+def _read_config(row: Row[*tuple[Any, ...]], cipher: Cipher) -> ServerConfig:
+    # Returns the decrypted configuration. One that could not have been
+    # saved like this is damaged.
+    config = decrypt_config(row, cipher)
+    try:
+        _validate_config(config)
+    except InvalidServerConfigError as error:
+        raise DecryptionError from error
+    return config
 
 
 def _validate_config(config: ServerConfig) -> None:

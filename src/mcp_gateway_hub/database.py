@@ -7,11 +7,11 @@ __all__ = [
 ]
 
 from pathlib import Path
-from sqlite3 import Connection
 
 from platformdirs import user_data_path
 from sqlalchemy import URL, Engine, create_engine, event
 from sqlalchemy.dialects.sqlite import insert
+from sqlalchemy.engine.interfaces import DBAPIConnection
 from sqlalchemy.pool import ConnectionPoolEntry
 
 from mcp_gateway_hub.models import DEFAULT_CATEGORY, Base, Category
@@ -58,11 +58,9 @@ def open_database(path: Path | None = None) -> Engine:
 
 
 def _configure_connection(
-    dbapi_connection: Connection, _: ConnectionPoolEntry
+    dbapi_connection: DBAPIConnection, _: ConnectionPoolEntry
 ) -> None:
     # Applies the settings that SQLite does not store in the file.
-    # By default, one damaged text makes reading all rows fail.
-    dbapi_connection.text_factory = _decode_text
     cursor = dbapi_connection.cursor()
     # Overwrite deleted rows, so that deleted credentials do not stay in
     # the database file.
@@ -70,8 +68,3 @@ def _configure_connection(
     # SQLite ignores foreign keys by default.
     cursor.execute("PRAGMA foreign_keys = ON")
     cursor.close()
-
-
-def _decode_text(data: bytes) -> str:
-    # Decodes a stored text and keeps invalid bytes as lone surrogates.
-    return data.decode(errors="surrogateescape")

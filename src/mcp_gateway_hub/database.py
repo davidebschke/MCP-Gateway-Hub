@@ -29,10 +29,15 @@ def open_database(path: Path | None = None) -> Engine:
     if path is None:
         path = default_database_path()
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    # SQLite would create the file readable for other accounts.
+    path.touch(mode=0o600)
 
     engine = create_engine(URL.create("sqlite", database=str(path)))
-    Base.metadata.create_all(engine)
     with engine.begin() as connection:
+        # Take the write lock first, so that two hubs that start at the
+        # same time do not both create the tables.
+        connection.exec_driver_sql("BEGIN IMMEDIATE")
+        Base.metadata.create_all(connection)
         connection.execute(
             insert(Category)
             .values(name=DEFAULT_CATEGORY)

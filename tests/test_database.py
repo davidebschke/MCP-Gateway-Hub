@@ -1,9 +1,12 @@
 import os
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Barrier
 
 import pytest
 
+from mcp_gateway_hub.categories import CategoryStore
 from mcp_gateway_hub.database import default_database_path, open_database
 
 
@@ -64,3 +67,31 @@ def test_explicit_path_is_used_instead_of_default(
 
     assert path.is_file()
     assert not (user_data_directory / "mcp-gateway-hub").exists()
+
+
+def test_new_database_can_be_opened_concurrently(tmp_path):
+    opener_count = 4
+    barrier = Barrier(opener_count)
+
+    def open_and_list(path):
+        barrier.wait()
+        engine = open_database(path)
+        names = CategoryStore(engine).list_names()
+        engine.dispose()
+        return names
+
+    with ThreadPoolExecutor(opener_count) as executor:
+        for attempt in range(10):
+            paths = [tmp_path / f"{attempt}.db"] * opener_count
+            results = list(executor.map(open_and_list, paths))
+            assert results == [["general"]] * opener_count
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX permissions")
+def test_database_file_is_private_in_existing_directory(tmp_path):
+    tmp_path.chmod(0o755)
+    path = tmp_path / "hub.db"
+
+    open_database(path).dispose()
+
+    assert path.stat().st_mode & 0o777 == 0o600

@@ -1,5 +1,7 @@
+import keyring
 import pytest
-from sqlalchemy import func, select, update
+from keyring.backends import null
+from sqlalchemy import func, select, text, update
 
 from mcp_gateway_hub.categories import (
     CategoryInUseError,
@@ -361,8 +363,17 @@ def test_lost_key_is_reported_until_server_is_entered_again(
         {"headers": '{"Authorization": "b\u00fcro"}'},
         {"arguments": "b\u00fcro"},
         {"url": "oops"},
+        {"variables": text("CAST(x'ff41' AS TEXT)")},
     ],
-    ids=["no-json", "null", "number", "non-ascii", "arguments", "url"],
+    ids=[
+        "no-json",
+        "null",
+        "number",
+        "non-ascii",
+        "arguments",
+        "url",
+        "non-utf-8",
+    ],
 )
 def test_damaged_values_affect_only_their_server(
     engine, store, damaged_values
@@ -404,6 +415,18 @@ def test_unavailable_key_store_is_reported_until_it_works_again(
         }
 
     assert store.list_statuses() == {"files": STARTING, "off": OFF}
+
+
+def test_key_store_that_discards_everything_is_unavailable(
+    store, memory_keyring
+):
+    store.create("files", LOCAL_CONFIG)
+
+    keyring.set_keyring(null.Keyring())
+    assert store.list_statuses() == {"files": KEY_STORE_UNAVAILABLE}
+
+    keyring.set_keyring(memory_keyring)
+    assert store.list_statuses() == {"files": STARTING}
 
 
 def test_statuses_read_the_key_once_and_only_if_needed(

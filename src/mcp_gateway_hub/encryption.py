@@ -11,6 +11,7 @@ __all__ = [
 import keyring
 from cryptography.fernet import Fernet, InvalidToken
 from filelock import FileLock
+from keyring.backends import null
 
 from mcp_gateway_hub.database import default_data_directory
 
@@ -110,13 +111,17 @@ def _create_cipher() -> Cipher:
 
 def _read_key() -> str | None:
     # Returns None only if the key store works but contains no key.
+    message = "The encryption key cannot be read from the key store."
     try:
+        # The null backend stores nothing, so the key is not lost.
+        if isinstance(keyring.get_keyring(), null.Keyring):
+            raise KeyStoreUnavailableError(message)
         return keyring.get_password(_KEY_SERVICE, _KEY_USERNAME)
+    except KeyStoreUnavailableError:
+        raise
     # Backends also raise errors that are not a KeyringError.
     except Exception as error:
-        raise KeyStoreUnavailableError(
-            "The encryption key cannot be read from the key store."
-        ) from error
+        raise KeyStoreUnavailableError(message) from error
 
 
 def _save_key(key: str) -> None:
@@ -126,6 +131,6 @@ def _save_key(key: str) -> None:
         keyring.set_password(_KEY_SERVICE, _KEY_USERNAME, key)
     except Exception as error:
         raise KeyStoreUnavailableError(message) from error
-    # The null backend discards passwords without an error.
+    # A backend could discard the key without an error.
     if _read_key() != key:
         raise KeyStoreUnavailableError(message)

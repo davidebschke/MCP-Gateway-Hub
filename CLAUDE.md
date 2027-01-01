@@ -47,7 +47,7 @@ Paketmanager ist `uv` (Abhängigkeiten mit `uv add`, Konfiguration in `pyproject
 - Vor jedem Commit mit Python-Dateien prüft der Subagent `python-convention-reviewer`, ob diese Regeln eingehalten sind. Damit ist der Subagent ausdrücklich angefordert.
 - Vor dem Schreiben oder Reviewen von Dokumentation (`README.md`, `docs/`) den Skill `documentation` laden und befolgen (GitHub-Docs-Konventionen).
 - Vor jedem Pull Request prüft der Subagent `documentation-reviewer` die Dokumentation. Damit ist der Subagent ausdrücklich angefordert.
-- Vor jedem Pull Request `/code-review` (Bugs) und `/security-review` (Berechtigungen, Zugangsdaten) ausführen und Befunde beheben oder dem Benutzer nennen.
+- Vor jedem Pull Request `/code-review` (Bugs) und `/security-review` (Berechtigungen, Zugangsdaten) ausführen und Befunde beheben oder dem Benutzer nennen. Wurden Befunde aus `/code-review` behoben, den Review auf dem korrigierten Stand wiederholen, bis keine neuen Befunde mehr kommen.
 - Der Hook `.githooks/commit-msg` prüft das Format. Nach jedem Klonen einmal aktivieren: `git config core.hooksPath .githooks`. Nicht mit `--no-verify` umgehen.
 - OpenSpec-Artefakte auf Deutsch; Strukturüberschriften und SHALL/MUST bleiben Englisch.
 - Keine Secrets oder Zugangsdaten von MCP-Servern committen.

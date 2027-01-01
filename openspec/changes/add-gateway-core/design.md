@@ -38,7 +38,7 @@ Ein lokaler Server läuft als ein dauerhafter Prozess, nicht als neuer Prozess p
 Eine Hintergrundaufgabe fragt jeden aktiven Server regelmäßig mit kurzem Zeitlimit ab. Ein hängender Server darf `tools/list` nicht blockieren.
 
 ### Speicherung
-SQLite über SQLAlchemy, Datenbankdatei im Datenverzeichnis des Benutzers.
+SQLite über SQLAlchemy, Datenbankdatei im Datenverzeichnis des Benutzers. Die Konfiguration steht in einer eigenen Tabelle `server_configs`, auf die der Server mit Name und Kategorie verweist. Alternative: eine gemeinsame Tabelle; verworfen, damit die Verschlüsselung für sich testbar bleibt.
 
 ### Alles aus der Konfiguration ist geheim
 URL, Argumente, Variablen und Header werden mit `cryptography` (Fernet) verschlüsselt gespeichert. Ein zufälliger Schlüssel liegt über `keyring` im Schlüsselspeicher. Befehl, Servername sowie Namen von Variablen und Headern bleiben lesbar. Alternativen: Geheimnisse automatisch erkennen oder Platzhalter; verworfen, weil beides Fälle übersieht. Ein Eintrag pro Wert im Schlüsselspeicher; verworfen wegen der Größengrenze unter Windows.

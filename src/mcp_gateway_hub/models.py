@@ -1,8 +1,14 @@
 """Database tables of the hub."""
 
-__all__ = ["DEFAULT_CATEGORY", "Base", "Category", "StoredServerConfig"]
+__all__ = [
+    "DEFAULT_CATEGORY",
+    "Base",
+    "Category",
+    "StoredServer",
+    "StoredServerConfig",
+]
 
-from sqlalchemy import JSON, String
+from sqlalchemy import JSON, ForeignKey, String
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from mcp_gateway_hub.names import MAX_NAME_LENGTH
@@ -39,3 +45,17 @@ class StoredServerConfig(Base):
     # Readable names with encrypted values.
     variables: Mapped[dict[str, str]] = mapped_column(JSON)
     headers: Mapped[dict[str, str]] = mapped_column(JSON)
+
+
+class StoredServer(Base):
+    """An MCP server with its category and configuration."""
+
+    __tablename__ = "servers"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(MAX_NAME_LENGTH), unique=True)
+    enabled: Mapped[bool]
+    category_id: Mapped[int] = mapped_column(ForeignKey(Category.id))
+    config_id: Mapped[int] = mapped_column(
+        ForeignKey(StoredServerConfig.id), unique=True
+    )

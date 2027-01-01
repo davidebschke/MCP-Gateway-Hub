@@ -21,6 +21,10 @@ Das System SHALL es ermöglichen, MCP-Server über die Verwaltungs-API anzulegen
 - **WHEN** ein Server mit Name und URL angelegt wird
 - **THEN** erscheinen seine Tools ohne Neustart in den MCP-Endpunkten
 
+#### Scenario: Startbefehl und URL
+- **WHEN** ein Server mit Startbefehl und URL oder ohne beides angelegt oder geändert wird
+- **THEN** wird die Anfrage mit einer Begründung abgelehnt und nichts gespeichert
+
 #### Scenario: Server löschen
 - **WHEN** ein Server gelöscht wird
 - **THEN** verschwinden seine Tools und seine Zugangsdaten werden entfernt

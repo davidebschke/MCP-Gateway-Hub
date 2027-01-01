@@ -43,7 +43,7 @@ def open_database(path: Path | None = None) -> Engine:
     path.touch(mode=0o600)
 
     engine = create_engine(URL.create("sqlite", database=str(path)))
-    event.listen(engine, "connect", _enable_secure_delete)
+    event.listen(engine, "connect", _configure_connection)
     with engine.begin() as connection:
         # Take the write lock first, so that two hubs that start at the
         # same time do not both create the tables.
@@ -57,11 +57,14 @@ def open_database(path: Path | None = None) -> Engine:
     return engine
 
 
-def _enable_secure_delete(
+def _configure_connection(
     dbapi_connection: DBAPIConnection, _: ConnectionPoolEntry
 ) -> None:
-    # Overwrites deleted rows, so that deleted credentials do not stay
-    # in the database file.
+    # Applies the settings that SQLite does not store in the file.
     cursor = dbapi_connection.cursor()
+    # Overwrite deleted rows, so that deleted credentials do not stay in
+    # the database file.
     cursor.execute("PRAGMA secure_delete = ON")
+    # SQLite ignores foreign keys by default.
+    cursor.execute("PRAGMA foreign_keys = ON")
     cursor.close()

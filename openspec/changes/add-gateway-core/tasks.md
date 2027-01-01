@@ -7,7 +7,7 @@
 
 ## 2. Speicherung
 
-- [ ] 2.1 Datenmodell für Server und Kategorien mit Namensregeln (höchstens 32 Zeichen) und fester Kategorie `general`; Tests decken ungültige, zu lange und doppelte Namen, das Löschen belegter Kategorien und den Schutz von `general` ab
+- [x] 2.1 Datenmodell für Server und Kategorien mit Namensregeln (höchstens 32 Zeichen) und fester Kategorie `general`; Tests decken ungültige, zu lange und doppelte Namen, das Löschen belegter Kategorien und den Schutz von `general` ab
 - [ ] 2.2 Konfiguration mit Schlüssel aus `keyring` ver- und entschlüsseln; Tests belegen, dass kein Token in der Datenbankdatei steht, ohne Schlüsselspeicher nichts gespeichert wird und ein verlorener Schlüssel zu `error` führt
 
 ## 3. Schutz und Verwaltungs-API

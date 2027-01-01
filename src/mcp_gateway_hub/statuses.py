@@ -18,7 +18,8 @@ class ServerState(StrEnum):
 class ServerError(StrEnum):
     """The kind of an error, which never contains secrets."""
 
-    # The key is lost. The configuration must be entered again.
+    # The key is lost or the values are damaged. The configuration must
+    # be entered again.
     DECRYPTION_FAILED = "decryption_failed"
     # The key may still exist, so new values would not help.
     KEY_STORE_UNAVAILABLE = "key_store_unavailable"

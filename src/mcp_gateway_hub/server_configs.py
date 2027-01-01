@@ -28,6 +28,7 @@ from sqlalchemy import (
 
 from mcp_gateway_hub.encryption import (
     Cipher,
+    DecryptionError,
     load_cipher,
     load_or_create_cipher,
 )
@@ -139,8 +140,8 @@ def encrypt_config(config: ServerConfig) -> dict[str, Any]:
         "command": config.command,
         "url": None if config.url is None else cipher.encrypt(config.url),
         "arguments": cipher.encrypt(json.dumps(config.arguments)),
-        "variables": _encrypt_values(config.variables, cipher),
-        "headers": _encrypt_values(config.headers, cipher),
+        "variables": json.dumps(_encrypt_values(config.variables, cipher)),
+        "headers": json.dumps(_encrypt_values(config.headers, cipher)),
     }
 
 
@@ -150,13 +151,17 @@ def decrypt_config(row: Row[Any], cipher: Cipher) -> ServerConfig:
     The key store may wait for the user, so load the cipher after the
     database connection is closed.
     """
-    return ServerConfig(
-        command=row.command,
-        url=None if row.url is None else cipher.decrypt(row.url),
-        arguments=tuple(json.loads(cipher.decrypt(row.arguments))),
-        variables=_decrypt_values(row.variables, cipher),
-        headers=_decrypt_values(row.headers, cipher),
-    )
+    try:
+        return ServerConfig(
+            command=row.command,
+            url=None if row.url is None else cipher.decrypt(row.url),
+            arguments=tuple(json.loads(cipher.decrypt(row.arguments))),
+            variables=_decrypt_values(json.loads(row.variables), cipher),
+            headers=_decrypt_values(json.loads(row.headers), cipher),
+        )
+    # Damaged values can be invalid JSON or have the wrong type.
+    except (AttributeError, TypeError, ValueError) as error:
+        raise DecryptionError from error
 
 
 def _encrypt_values(

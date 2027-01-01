@@ -28,7 +28,7 @@ class KeyStoreUnavailableError(RuntimeError):
 
 
 class DecryptionError(ValueError):
-    """Raised when stored values do not match the current key."""
+    """Raised when stored values are damaged or need another key."""
 
     def __init__(self) -> None:
         """Describe the error without the affected value."""

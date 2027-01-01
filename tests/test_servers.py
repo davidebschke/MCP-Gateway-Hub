@@ -1,5 +1,5 @@
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from mcp_gateway_hub.categories import (
     CategoryInUseError,
@@ -350,6 +350,41 @@ def test_lost_key_is_reported_until_server_is_entered_again(
         "other": STARTING,
     }
     assert config == LOCAL_CONFIG
+
+
+@pytest.mark.parametrize(
+    "damaged_values",
+    [
+        {"variables": "oops"},
+        {"variables": "null"},
+        {"headers": '{"Authorization": 5}'},
+        {"headers": '{"Authorization": "b\u00fcro"}'},
+        {"arguments": "b\u00fcro"},
+        {"url": "oops"},
+    ],
+    ids=["no-json", "null", "number", "non-ascii", "arguments", "url"],
+)
+def test_damaged_values_affect_only_their_server(
+    engine, store, damaged_values
+):
+    store.create("files", LOCAL_CONFIG)
+    with engine.begin() as connection:
+        connection.execute(update(StoredServerConfig).values(damaged_values))
+    store.create("other", REMOTE_CONFIG)
+
+    assert store.list_statuses() == {
+        "files": DECRYPTION_FAILED,
+        "other": STARTING,
+    }
+    with pytest.raises(DecryptionError):
+        store.get_config("files")
+
+    store.set_enabled("files", False)
+    assert store.list_statuses() == {"files": OFF, "other": STARTING}
+
+    store.update("files", config=LOCAL_CONFIG)
+    store.set_enabled("files", True)
+    assert store.list_statuses() == {"files": STARTING, "other": STARTING}
 
 
 def test_unavailable_key_store_is_reported_until_it_works_again(
